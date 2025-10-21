@@ -8,6 +8,5 @@ g++ -c AES/AES.cpp -o AES/AES.o
 3.
 g++ -shared -o IPMIView20/algo/jni/AESCrypto.dll IPMIView20/algo/jni/IPMIView20_algo_jni_NativeAESCrypto.o AES/AES.o -m64
 
-
 4.
 java -cp . -Djava.library.path="IPMIView20/algo/jni" IPMIView20.algo.jni.NativeAESCrypto

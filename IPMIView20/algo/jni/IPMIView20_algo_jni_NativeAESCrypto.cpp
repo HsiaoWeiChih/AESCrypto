@@ -28,7 +28,7 @@ JNIEXPORT jbyteArray JNICALL Java_IPMIView20_algo_jni_NativeAESCrypto_getIv(JNIE
     return result;
 }
 
-JNIEXPORT jstring JNICALL Java_com_supermicro_ipmi_algo_jni_NativeAESCrypto_encrypt
+JNIEXPORT jstring JNICALL Java_IPMIView20_algo_jni_NativeAESCrypto_encrypt
 (JNIEnv *env, jobject thisObject, jstring plain, jstring key, jstring iv)
 {
     /*
@@ -66,7 +66,7 @@ JNIEXPORT jstring JNICALL Java_com_supermicro_ipmi_algo_jni_NativeAESCrypto_encr
     aes.convertSTRtoVEC(plain_str, plain_);
     aes.convertSTRtoVEC(iv_str, iv_);
 
-    //res = aes.EncryptCBC(plain_, key_, iv_, out_);
+    res = aes.EncryptCBC(plain_, key_, iv_, out_);
 
     // res = OBFUSCATED_CALL_RET(bool, EncryptCBC, plain_, key_, iv_, out_);
 
@@ -98,7 +98,7 @@ JNIEXPORT jstring JNICALL Java_com_supermicro_ipmi_algo_jni_NativeAESCrypto_encr
     return env->NewStringUTF(result.c_str());
 }
 
-JNIEXPORT jstring JNICALL Java_com_supermicro_ipmi_algo_jni_NativeAESCrypto_decrypt
+JNIEXPORT jstring JNICALL Java_IPMIView20_algo_jni_NativeAESCrypto_decrypt
 (JNIEnv *env, jobject thisObject, jstring cipher, jstring key, jstring iv)
 {
     /*

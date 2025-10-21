@@ -1,61 +1,62 @@
 @echo off
-REM ===================================================
-REM  Java JNI Build Script for NativeAESCrypto
-REM  Author: Stephen
-REM  Date: 2025.10.21
-REM ===================================================
+setlocal enabledelayedexpansion
 
-REM -- 確認 JAVA_HOME 是否存在
-if "%JAVA_HOME%"=="" (
-    echo [ERROR] JAVA_HOME not set. Please set JAVA_HOME environment variable.
-    pause
-    exit /b 1
-)
+echo ====================================
+echo Building JNI and C++ Project
+echo ====================================
+echo.
 
-REM -- Step 1: Compile Java and generate header file
-echo [1/4] Compiling Java class and generating header...
-javac -h . IPMIView20\algo\jni\NativeAESCrypto.java
+REM Step 1: Compile Java and generate JNI header
+echo [Step 1/4] Compiling Java and generating JNI header...
+REM javac -h . IPMIView20/algo/jni/NativeAESCrypto.java
+pushd IPMIView20\algo\jni
+javac -h . NativeAESCrypto.java
+popd
 if errorlevel 1 (
-    echo [ERROR] Java compile failed.
-    pause
+    echo ERROR: Java compilation failed
     exit /b 1
 )
+echo Done!
+echo.
 
-REM -- Step 2: Compile C++ source files
-echo [2/4] Compiling C++ JNI code...
-g++ -std=c++20 -I"%JAVA_HOME%\include" -I"%JAVA_HOME%\include\win32" -I. -O2 -c IPMIView20\algo\jni\IPMIView20_algo_jni_NativeAESCrypto.cpp -o IPMIView20\algo\jni\IPMIView20_algo_jni_NativeAESCrypto.o -m64
+REM Step 2: Compile C++ object files
+echo [Step 2/4] Compiling C++ object files...
+g++ -std=c++20 -I"%JAVA_HOME%\include" -I"%JAVA_HOME%\include\win32" -I. -O2 -c IPMIView20/algo/jni/IPMIView20_algo_jni_NativeAESCrypto.cpp -o IPMIView20/algo/jni/IPMIView20_algo_jni_NativeAESCrypto.o -m64
 if errorlevel 1 (
-    echo [ERROR] g++ compile (JNI) failed.
-    pause
+    echo ERROR: JNI C++ compilation failed
     exit /b 1
 )
 
-echo [3/4] Compiling AES implementation...
-g++ -c AES\AES.cpp -o AES\AES.o -m64
+g++ -c AES/AES.cpp -o AES/AES.o
 if errorlevel 1 (
-    echo [ERROR] g++ compile (AES) failed.
-    pause
+    echo ERROR: AES C++ compilation failed
     exit /b 1
 )
+echo Done!
+echo.
 
-REM -- Step 3: Link shared library
-echo [4/4] Linking DLL...
-g++ -shared -o IPMIView20\algo\jni\AESCrypto.dll IPMIView20\algo\jni\IPMIView20_algo_jni_NativeAESCrypto.o AES\AES.o -m64
+REM Step 3: Link and create DLL
+echo [Step 3/4] Linking and creating DLL...
+g++ -shared -o IPMIView20/algo/jni/AESCrypto.dll IPMIView20/algo/jni/IPMIView20_algo_jni_NativeAESCrypto.o AES/AES.o -m64
 if errorlevel 1 (
-    echo [ERROR] DLL linking failed.
-    pause
+    echo ERROR: DLL linking failed
     exit /b 1
 )
+echo Done!
+echo.
 
-REM -- Step 4: Run Java test
-echo [RUN] Running Java test class...
-java -cp . -Djava.library.path="IPMIView20\algo\jni" IPMIView20.algo.jni.NativeAESCrypto
+REM Step 4: Run Java program
+echo [Step 4/4] Running Java program...
+echo ====================================
+java -cp . -Djava.library.path="IPMIView20/algo/jni" IPMIView20.algo.jni.NativeAESCrypto
 if errorlevel 1 (
-    echo [ERROR] Java run failed.
-    pause
+    echo ERROR: Java program execution failed
     exit /b 1
 )
 
-echo ===================================================
-echo Build and execution complete!
-pause
+echo.
+echo ====================================
+echo All steps completed successfully!
+echo ====================================
+
+endlocal
