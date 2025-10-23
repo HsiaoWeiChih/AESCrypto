@@ -71,119 +71,206 @@ bool AES::DecryptECB(const deque<Byte> in, const deque<Byte> key, deque<Byte>& o
     return true;
 }
 
+// bool AES::EncryptCBC(const deque<Byte> in, const deque<Byte> key, const deque<Byte> iv, deque<Byte>& out)
+// {
+// 	if (key.size() != 16 && key.size() != 24 && key.size() != 32)
+// 		return false;
+// 	if (in.empty())
+// 		return false;
+// 	if (iv.size() != blockLen)
+// 		return false;
+
+// 	Nk = key.size() / 4;
+// 	Nr = Nk + 6;
+
+// 	deque<Byte> inPadd = in;
+// 	inPadd.resize(((in.size() + blockLen - 1) / blockLen) * blockLen);
+
+// 	roundKeys.resize(4 * Nb * (Nr + 1) + 1);
+// 	KeyExpansion(key);
+
+// 	out.resize(inPadd.size());
+// 	size_t i, j;
+// 	for (i = 0; i < inPadd.size(); i += blockLen)
+// 	{
+// 		copy(inPadd.begin() + i, inPadd.begin() + i + blockLen, inBlock.begin());
+
+// 		if (i == 0)
+// 			for (j = 0; j < blockLen; j++)
+// 				inBlock[j] ^= iv[j];
+// 		else
+// 			for (j = 0; j < blockLen; j++)
+// 				inBlock[j] ^= out[i - blockLen + j];
+			
+// 		EncryptBlock();
+
+// 		copy(inBlock.begin(), inBlock.end(), out.begin() + i);
+// 	}
+
+// 	return true;
+// }
+// bool AES::DecryptCBC(const deque<Byte> in, const deque<Byte> key, const deque<Byte> iv, deque<Byte>& out)
+// {
+// 	if (key.size() != 16 && key.size() != 24 && key.size() != 32)
+// 		return false;
+// 	if (in.empty() || (in.size() % blockLen != 0))
+// 		return false;
+// 	if (iv.size() != blockLen)
+// 		return false;
+
+// 	Nk = key.size() / 4;
+// 	Nr = Nk + 6;
+
+// 	roundKeys.resize(4 * Nb * (Nr + 1) + 1);
+// 	KeyExpansion(key);
+
+// 	out.resize(in.size());
+
+// 	size_t i, j;
+// 	for (i = 0; i < in.size(); i += blockLen)
+// 	{
+// 		copy(in.begin() + i, in.begin() + i + blockLen, inBlock.begin());
+
+// 		DecryptBlock();
+
+// 		copy(inBlock.begin(), inBlock.end(), out.begin() + i);
+
+// 		if (i == 0)
+// 			for (j = 0; j < blockLen; j++)
+// 				out[j] ^= iv[j];
+// 		else
+// 			for (j = 0; j < blockLen; j++)
+// 				out[i + j] ^= in[i - blockLen + j];
+// 	}
+
+// 	return true;
+// }
+
+// bool AES::EncryptPCBC(const deque<Byte> in, const deque<Byte> key, const deque<Byte> iv, deque<Byte>& out)
+// {
+// 	if (key.size() != 16 && key.size() != 24 && key.size() != 32)
+// 		return false;
+// 	if (in.empty())
+// 		return false;
+// 	if (iv.size() != blockLen)
+// 		return false;
+
+// 	Nk = key.size() / 4;
+// 	Nr = Nk + 6;
+
+// 	deque<Byte> inPadd = in;
+// 	inPadd.resize(((in.size() + blockLen - 1) / blockLen) * blockLen);
+
+// 	roundKeys.resize(4 * Nb * (Nr + 1) + 1);
+// 	KeyExpansion(key);
+
+// 	out.resize(inPadd.size());
+// 	size_t i, j;
+// 	for (i = 0; i < inPadd.size(); i += blockLen)
+// 	{
+// 		copy(inPadd.begin() + i, inPadd.begin() + i + blockLen, inBlock.begin());
+
+// 		if (i == 0)
+// 			for (j = 0; j < blockLen; j++)
+// 				inBlock[j] ^= iv[j];
+// 		else
+// 			for (j = 0; j < blockLen; j++)
+// 				inBlock[j] ^= out[i - blockLen + j] ^ in[i - blockLen + j];
+
+// 		EncryptBlock();
+
+// 		copy(inBlock.begin(), inBlock.end(), out.begin() + i);
+// 	}
+
+// 	return true;
+// }
+
 bool AES::EncryptCBC(const deque<Byte> in, const deque<Byte> key, const deque<Byte> iv, deque<Byte>& out)
 {
-	if (key.size() != 16 && key.size() != 24 && key.size() != 32)
-		return false;
-	if (in.empty())
-		return false;
-	if (iv.size() != blockLen)
-		return false;
+    if (key.size() != 16 && key.size() != 24 && key.size() != 32)
+        return false;
+    if (in.empty())
+        return false;
+    if (iv.size() != blockLen)
+        return false;
 
-	Nk = key.size() / 4;
-	Nr = Nk + 6;
+    Nk = key.size() / 4;
+    Nr = Nk + 6;
 
-	deque<Byte> inPadd = in;
-	inPadd.resize(((in.size() + blockLen - 1) / blockLen) * blockLen);
+    // PKCS#7 padding
+    size_t padding = blockLen - (in.size() % blockLen);
+    if (padding == 0) padding = blockLen;
+    deque<Byte> inPadd = in;
+    inPadd.insert(inPadd.end(), padding, static_cast<Byte>(padding));
 
-	roundKeys.resize(4 * Nb * (Nr + 1) + 1);
-	KeyExpansion(key);
+    roundKeys.resize(4 * Nb * (Nr + 1) + 1);
+    KeyExpansion(key);
 
-	out.resize(inPadd.size());
-	size_t i, j;
-	for (i = 0; i < inPadd.size(); i += blockLen)
-	{
-		copy(inPadd.begin() + i, inPadd.begin() + i + blockLen, inBlock.begin());
+    out.resize(inPadd.size());
+    size_t i, j;
+    for (i = 0; i < inPadd.size(); i += blockLen)
+    {
+        copy(inPadd.begin() + i, inPadd.begin() + i + blockLen, inBlock.begin());
 
-		if (i == 0)
-			for (j = 0; j < blockLen; j++)
-				inBlock[j] ^= iv[j];
-		else
-			for (j = 0; j < blockLen; j++)
-				inBlock[j] ^= out[i - blockLen + j];
-			
-		EncryptBlock();
+        if (i == 0)
+            for (j = 0; j < blockLen; j++)
+                inBlock[j] ^= iv[j];
+        else
+            for (j = 0; j < blockLen; j++)
+                inBlock[j] ^= out[i - blockLen + j];
 
-		copy(inBlock.begin(), inBlock.end(), out.begin() + i);
-	}
+        EncryptBlock();
 
-	return true;
+        copy(inBlock.begin(), inBlock.end(), out.begin() + i);
+    }
+
+    return true;
 }
+
 bool AES::DecryptCBC(const deque<Byte> in, const deque<Byte> key, const deque<Byte> iv, deque<Byte>& out)
 {
-	if (key.size() != 16 && key.size() != 24 && key.size() != 32)
-		return false;
-	if (in.empty() || (in.size() % blockLen != 0))
-		return false;
-	if (iv.size() != blockLen)
-		return false;
+    if (key.size() != 16 && key.size() != 24 && key.size() != 32)
+        return false;
+    if (in.empty() || (in.size() % blockLen != 0))
+        return false;
+    if (iv.size() != blockLen)
+        return false;
 
-	Nk = key.size() / 4;
-	Nr = Nk + 6;
+    Nk = key.size() / 4;
+    Nr = Nk + 6;
 
-	roundKeys.resize(4 * Nb * (Nr + 1) + 1);
-	KeyExpansion(key);
+    roundKeys.resize(4 * Nb * (Nr + 1) + 1);
+    KeyExpansion(key);
 
-	out.resize(in.size());
+    out.resize(in.size());
+    size_t i, j;
 
-	size_t i, j;
-	for (i = 0; i < in.size(); i += blockLen)
-	{
-		copy(in.begin() + i, in.begin() + i + blockLen, inBlock.begin());
+    for (i = 0; i < in.size(); i += blockLen)
+    {
+        copy(in.begin() + i, in.begin() + i + blockLen, inBlock.begin());
 
-		DecryptBlock();
+        DecryptBlock(); // 解密
 
-		copy(inBlock.begin(), inBlock.end(), out.begin() + i);
+        if (i == 0)
+            for (j = 0; j < blockLen; j++)
+                inBlock[j] ^= iv[j];
+        else
+            for (j = 0; j < blockLen; j++)
+                inBlock[j] ^= in[i - blockLen + j];
 
-		if (i == 0)
-			for (j = 0; j < blockLen; j++)
-				out[j] ^= iv[j];
-		else
-			for (j = 0; j < blockLen; j++)
-				out[i + j] ^= in[i - blockLen + j];
-	}
+        copy(inBlock.begin(), inBlock.end(), out.begin() + i);
+    }
 
-	return true;
+    // 去除 PKCS#7 padding
+    if (!out.empty()) {
+        Byte padding = out.back();
+        if (padding > 0 && padding <= blockLen)
+            out.resize(out.size() - padding);
+    }
+
+    return true;
 }
 
-bool AES::EncryptPCBC(const deque<Byte> in, const deque<Byte> key, const deque<Byte> iv, deque<Byte>& out)
-{
-	if (key.size() != 16 && key.size() != 24 && key.size() != 32)
-		return false;
-	if (in.empty())
-		return false;
-	if (iv.size() != blockLen)
-		return false;
-
-	Nk = key.size() / 4;
-	Nr = Nk + 6;
-
-	deque<Byte> inPadd = in;
-	inPadd.resize(((in.size() + blockLen - 1) / blockLen) * blockLen);
-
-	roundKeys.resize(4 * Nb * (Nr + 1) + 1);
-	KeyExpansion(key);
-
-	out.resize(inPadd.size());
-	size_t i, j;
-	for (i = 0; i < inPadd.size(); i += blockLen)
-	{
-		copy(inPadd.begin() + i, inPadd.begin() + i + blockLen, inBlock.begin());
-
-		if (i == 0)
-			for (j = 0; j < blockLen; j++)
-				inBlock[j] ^= iv[j];
-		else
-			for (j = 0; j < blockLen; j++)
-				inBlock[j] ^= out[i - blockLen + j] ^ in[i - blockLen + j];
-
-		EncryptBlock();
-
-		copy(inBlock.begin(), inBlock.end(), out.begin() + i);
-	}
-
-	return true;
-}
 bool AES::DecryptPCBC(const deque<Byte> in, const deque<Byte> key, const deque<Byte> iv, deque<Byte>& out)
 {
 	if (key.size() != 16 && key.size() != 24 && key.size() != 32)

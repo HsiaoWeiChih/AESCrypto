@@ -2,16 +2,36 @@ package IPMIView20.algo.jni;
 
 public class NativeAESCrypto
 {
-    static
-    {
+    // static
+    // {
+    //     System.loadLibrary("AESCrypto");
+    // }
+
+    // public NativeAESCrypto() {
+    //     try {
+    //         System.loadLibrary("AESCrypto");
+    //     } catch (UnsatisfiedLinkError e) {
+    //         throw new RuntimeException("Failed to load native library AESCrypto", e);
+    //     }
+    // }
+
+    static {
+    try {
         System.loadLibrary("AESCrypto");
+    } catch (UnsatisfiedLinkError e) {
+        throw new RuntimeException("Failed to load native library AESCrypto", e);
     }
+}
 
     public native byte[] getKey();
 
     public native byte[] getIv();
 
-    public static String toASCII(String str) {
+    public native String encrypt(String plaintext);
+
+    public native String decrypt(String ciphertext);
+
+    public String toASCII(String str) {
         
         StringBuilder asciiStringBuilder = new StringBuilder();
         for (int i = 0; i < str.length(); i++) {
@@ -39,12 +59,13 @@ public class NativeAESCrypto
         // System.out.println("iv = " + sIv.toString());
 
         // -------------------
-        aes.encrypt("test", "supermicro123456", "1");
+        String ascii = aes.toASCII("test");
+        String ciphertext = aes.encrypt(ascii);
+        System.out.println("encrypt text = " + ciphertext);
+
+        String plaintext = aes.decrypt(ciphertext);
+        System.out.println("decrypt text = " + plaintext);
     }
-
-    public native String encrypt(String plaintext, String key, String iv);
-
-    private native String decrypt(String ciphertext, String key, String iv);
 
     private native byte[] getByteArray(int index);
 }

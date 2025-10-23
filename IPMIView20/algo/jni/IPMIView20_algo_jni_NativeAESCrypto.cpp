@@ -1,5 +1,6 @@
 #include <jni.h>
 #include <string>
+#include <cstring>
 #include "IPMIView20_algo_jni_NativeAESCrypto.h"
 #include "advobfuscator/aes_string.h"
 #include "advobfuscator/bytes.h"
@@ -8,14 +9,16 @@
 
 using namespace andrivet::advobfuscator;
 
-static constexpr auto obf_key = "SUPERMICRO123456"_aes; // compile-time AES obf
+static constexpr auto obf_key = "53 55 50 45 52 4D 49 43 52 4F 01 02 03 04 05 06"_obf_bytes; // compile-time AES obf
+// static constexpr auto obf_key = "01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F 10"_obf_bytes;
 static constexpr auto obf_iv = "01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F 10"_obf_bytes;
 
 JNIEXPORT jbyteArray JNICALL Java_IPMIView20_algo_jni_NativeAESCrypto_getKey(JNIEnv* env, jobject /*obj*/) {
-    std::string key_str = obf_key.decrypt();   // AesString -> std::string
-    jsize len = (jsize)key_str.size();
+    auto key_bytes = obf_key.decode();  // std::array<uint8_t, N>
+    jsize len = static_cast<jsize>(key_bytes.size());
+
     jbyteArray result = env->NewByteArray(len);
-    env->SetByteArrayRegion(result, 0, len, reinterpret_cast<const jbyte*>(key_str.data()));
+    env->SetByteArrayRegion(result, 0, len, reinterpret_cast<const jbyte*>(key_bytes.data()));
     return result;
 }
 
@@ -29,117 +32,77 @@ JNIEXPORT jbyteArray JNICALL Java_IPMIView20_algo_jni_NativeAESCrypto_getIv(JNIE
 }
 
 JNIEXPORT jstring JNICALL Java_IPMIView20_algo_jni_NativeAESCrypto_encrypt
-(JNIEnv *env, jobject thisObject, jstring plain, jstring key, jstring iv)
+(JNIEnv *env, jobject thisObject, jstring plain)
 {
-    /*
-    const char *nativePlainTextString = env->GetStringUTFChars(plaintextStr, 0);
-    const char *nativeAnnotationString = env->GetStringUTFChars(annotationStr, 0);
-
-    unsigned char *plaintext = reinterpret_cast<unsigned char *>(const_cast<char *>(nativePlainTextString));
-    unsigned char *annotation = reinterpret_cast<unsigned char *>(const_cast<char *>(nativeAnnotationString));
-
-    unsigned char *encryptedMessage = AESEncrypt(plaintext, annotation);
-
-    jbyteArray jData = env->NewByteArray(16);
-    env->ReleaseStringUTFChars(plaintextStr, nativePlainTextString);
-    env->ReleaseStringUTFChars(annotationStr, nativeAnnotationString);
-    env->SetByteArrayRegion(jData, 0, 16, reinterpret_cast<const jbyte *>(encryptedMessage));
-    
-    return jData;
-    */
     const char* plainChars = env->GetStringUTFChars(plain, nullptr);
-    const char* keyChars = env->GetStringUTFChars(key, nullptr);
-    const char* ivChars = env->GetStringUTFChars(iv, nullptr);
     std::string plain_str(plainChars);
-    std::string key_str(keyChars);
-    std::string iv_str(ivChars);
-
-    //std::cout<<"plain_str:[" << plain_str << "]" << std::endl;
-    //std::cout<<"key_str:[" << key_str << "]" << std::endl;
-    //std::cout<<"iv_str:[" << iv_str << "]" << std::endl;
-
-    deque<Byte> key_, plain_, iv_, out_;
-    bool res;
 
     AES aes;
-    aes.convertSTRtoVEC(key_str, key_);
+
+    auto decoded_key = obf_key.decode();
+    auto decoded_iv = obf_iv.decode();
+    std::deque<unsigned char> key_local(decoded_key.begin(), decoded_key.end());
+    std::deque<unsigned char> iv_local(decoded_iv.begin(), decoded_iv.end());
+
+    std::deque<Byte> plain_, out_;
     aes.convertSTRtoVEC(plain_str, plain_);
-    aes.convertSTRtoVEC(iv_str, iv_);
 
-    res = aes.EncryptCBC(plain_, key_, iv_, out_);
+    bool res = aes.EncryptCBC(plain_, key_local, iv_local, out_);
+    std::cout << (res ? "EncryptCBC Success" : "EncryptCBC Fail") << std::endl;
 
-    // res = OBFUSCATED_CALL_RET(bool, EncryptCBC, plain_, key_, iv_, out_);
-
-    string result = "";
-
-    /*
-    for (Byte b : out_) {
-        //std::cout << std::hex << (b) << ' ';
-
-        std::stringstream ss;
-        ss << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(b);
-
-        std::string hexStr = ss.str();
-        //std::cout << hexStr << " ";
-        result += hexStr;
+    // convert output to HEX string
+    std::string hex_result;
+    char buf[3];
+    for (auto b : out_) {
+        snprintf(buf, sizeof(buf), "%02X", b);
+        hex_result += buf;
     }
-    */
-    aes.convertVECtoSTR(out_, result);
-    //std::cout << std::endl;
 
-    std::cout << "internal : " << result << std::endl;
-
-    //Byte* myArray = new Byte[out_.size()];
-
-    // Copy elements
-    //std::copy(out_.begin(), out_.end(), myArray);
-
-    //return env->NewStringUTF((const char *)myArray);
-    return env->NewStringUTF(result.c_str());
+    env->ReleaseStringUTFChars(plain, plainChars);
+    return env->NewStringUTF(hex_result.c_str());
 }
 
 JNIEXPORT jstring JNICALL Java_IPMIView20_algo_jni_NativeAESCrypto_decrypt
-(JNIEnv *env, jobject thisObject, jstring cipher, jstring key, jstring iv)
+(JNIEnv *env, jobject thisObject, jstring cipher)
 {
-    /*
-    jbyte *byteArrayElements = env->GetByteArrayElements(ciphertextStr, nullptr);
+    const char* cipher_hex = env->GetStringUTFChars(cipher, nullptr);
 
-    const char *nativeAnnotationString = env->GetStringUTFChars(annotationStr, 0);
-
-    unsigned char *cipherCharPointer = reinterpret_cast<unsigned char *>(byteArrayElements);
-
-    unsigned char *annotation = reinterpret_cast<unsigned char *>(const_cast<char *>(nativeAnnotationString));
-
-    unsigned char *decryptedMessage = AESDecrypt(cipherCharPointer, annotation);
-
-    env->ReleaseByteArrayElements(ciphertextStr, byteArrayElements, 0);
-    env->ReleaseStringUTFChars(annotationStr, nativeAnnotationString);
-    
-    return env->NewStringUTF((const char *)decryptedMessage);
-    */
-    
-    const char* cipherChars = env->GetStringUTFChars(cipher, nullptr);
-    const char* keyChars = env->GetStringUTFChars(key, nullptr);
-    const char* ivChars = env->GetStringUTFChars(iv, nullptr);
-
-    std::string cipher_str(cipherChars);
-    std::string key_str(keyChars);
-    std::string iv_str(ivChars);
-
-    deque<Byte> key_, cipher_, iv_, plain_;
-    bool res;
+    // convert hex string to byte deque
+    std::deque<unsigned char> cipher_bytes;
+    for (size_t i = 0; i < strlen(cipher_hex); i += 2) {
+        std::string byteStr(cipher_hex + i, 2);
+        unsigned char byte = static_cast<unsigned char>(std::stoul(byteStr, nullptr, 16));
+        cipher_bytes.push_back(byte);
+    }
 
     AES aes;
-    aes.convertSTRtoVEC(key_str, key_);
-    aes.convertSTRtoVEC(cipher_str, cipher_);
-    aes.convertSTRtoVEC(iv_str, iv_);
+    auto decoded_key = obf_key.decode();
+    auto decoded_iv = obf_iv.decode();
 
-    res = aes.DecryptCBC(cipher_, key_, iv_, plain_);
+    std::deque<unsigned char> key_local(decoded_key.begin(), decoded_key.end());
+    std::deque<unsigned char> iv_local(decoded_iv.begin(), decoded_iv.end());
+    std::deque<unsigned char> decrypted;
 
-    Byte* myArray = new Byte[plain_.size()];
+    bool res = aes.DecryptCBC(cipher_bytes, key_local, iv_local, decrypted);
+    env->ReleaseStringUTFChars(cipher, cipher_hex);
 
-    // Copy elements
-    std::copy(plain_.begin(), plain_.end(), myArray);
+    if (!res) {
+        std::cout << "DecryptCBC Fail" << std::endl;
+        return env->NewStringUTF("Decrypt failed");
+    }
 
-    return env->NewStringUTF((const char *)myArray);
+    std::cout << "DecryptCBC Success" << std::endl;
+
+    // remove zero padding
+    while (!decrypted.empty() && decrypted.back() == 0)
+        decrypted.pop_back();
+
+    // std::cout << "Decrypted raw bytes (" << decrypted.size() << "): ";
+    // for (auto b : decrypted) printf("%02X ", b);
+    // std::cout << std::endl;
+
+    std::string plain_str(decrypted.begin(), decrypted.end());
+    // std::cout << "As string: [" << plain_str << "]" << std::endl;
+
+    return env->NewStringUTF(plain_str.c_str());
 }
