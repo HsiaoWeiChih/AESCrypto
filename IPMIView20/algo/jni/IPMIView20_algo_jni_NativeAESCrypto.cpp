@@ -13,7 +13,7 @@ static constexpr auto obf_key = "53 55 50 45 52 4D 49 43 52 4F 01 02 03 04 05 06
 // static constexpr auto obf_key = "01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F 10"_obf_bytes;
 static constexpr auto obf_iv = "01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F 10"_obf_bytes;
 
-JNIEXPORT jbyteArray JNICALL Java_IPMIView20_algo_jni_NativeAESCrypto_getKey(JNIEnv* env, jobject /*obj*/) {
+JNIEXPORT jbyteArray JNICALL Java_IPMIView20_algo_jni_NativeAESCrypto_getKey(JNIEnv* env, jobject thisObject) {
     auto key_bytes = obf_key.decode();  // std::array<uint8_t, N>
     jsize len = static_cast<jsize>(key_bytes.size());
 
@@ -22,7 +22,7 @@ JNIEXPORT jbyteArray JNICALL Java_IPMIView20_algo_jni_NativeAESCrypto_getKey(JNI
     return result;
 }
 
-JNIEXPORT jbyteArray JNICALL Java_IPMIView20_algo_jni_NativeAESCrypto_getIv(JNIEnv* env, jobject /*obj*/) {
+JNIEXPORT jbyteArray JNICALL Java_IPMIView20_algo_jni_NativeAESCrypto_getIv(JNIEnv* env, jobject thisObject) {
     auto iv_arr = obf_iv.decode(); // std::array<std::uint8_t, 16>
     jsize len = static_cast<jsize>(iv_arr.size());
 
