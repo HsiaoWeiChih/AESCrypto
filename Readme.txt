@@ -12,3 +12,7 @@ g++ -shared -o IPMIView20/algo/jni/AESCrypto.dll IPMIView20/algo/jni/IPMIView20_
 
 4. run
 java -cp . -Djava.library.path="IPMIView20/algo/jni" IPMIView20.algo.jni.NativeAESCrypto
+
+future plan:
+- add 32-bit DLL
+- cross-platform compatibility for Windows and Linux
